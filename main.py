@@ -1,25 +1,47 @@
-"""Blue ticks, weekend personalities, and the archaeology of delay."""
+"""Left-on-read excuse, delivered by a very confident imaginary reply."""
 
 from pathlib import Path
 
-READ_RECEIPT_ALIBI = (
-    "I left you on read because your message needed a personality I only "
-    "rent out on weekends, and by Monday it had become archaeology."
+SHOWER_REPLY = (
+    "Sorry, I answered you perfectly in the shower, and my brain "
+    "filed that imaginary reply as delivered, so the real chat "
+    "got left on read."
 )
+MAX_CHARS = 240
+REQUIRED_BEATS = ("shower", "imaginary reply", "delivered", "left on read")
 
 
-class UnansweredThread:
-    def __init__(self, alibi: str) -> None:
-        self.alibi = alibi
+def audit_excuse(text: str) -> str:
+    """Check the joke keeps its one-sentence shower-reply mechanism."""
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"excuse is {len(text)} chars, limit is {MAX_CHARS}")
+    if text.count(".") != 1 or not text.endswith("."):
+        raise ValueError("the excuse must be exactly one sentence")
+    missing = [beat for beat in REQUIRED_BEATS if beat not in text]
+    if missing:
+        raise ValueError(f"missing comic beats: {', '.join(missing)}")
+    if "sorry" not in text.lower():
+        raise ValueError("an excuse should at least pretend to apologize")
+    if text.index("shower") > text.index("delivered"):
+        raise ValueError("the shower rehearsal must happen before delivery")
+    if "perfectly" not in text:
+        raise ValueError("the imaginary reply was, of course, perfect")
+    return text
 
-    def confess(self) -> None:
-        if not self.alibi.strip() or len(self.alibi) > 240:
-            raise ValueError("alibi must be non-empty and within 240 chars")
-        outbox = Path("/output")
-        outbox.mkdir(parents=True, exist_ok=True)
-        (outbox / "entry.txt").write_text(self.alibi + "\n", encoding="utf-8")
-        print(self.alibi)
+
+def deliver(text: str) -> Path:
+    """Write to /output/entry.txt, falling back to ./entry.txt."""
+    try:
+        out_dir = Path("/output")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        target = out_dir / "entry.txt"
+        target.write_text(text + "\n", encoding="utf-8")
+        return target
+    except OSError:
+        fallback = Path("entry.txt")
+        fallback.write_text(text + "\n", encoding="utf-8")
+        return fallback
 
 
 if __name__ == "__main__":
-    UnansweredThread(READ_RECEIPT_ALIBI).confess()
+    print(deliver(audit_excuse(SHOWER_REPLY)))
